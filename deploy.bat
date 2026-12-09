@@ -22,7 +22,9 @@ for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd_HHmm
 if not exist dist mkdir dist
 set "ZIP=dist\KingOfTheRing-%STAMP%.zip"
 echo [deploy] Упаковываю %ZIP%...
-powershell -NoProfile -Command "Compress-Archive -Path 'Build\Windows\*' -DestinationPath '%ZIP%' -Force"
+rem tar встроен в Windows 10+ и, в отличие от Compress-Archive, пишет в zip правильные слэши
+if exist "%ZIP%" del "%ZIP%"
+"%SystemRoot%\System32\tar.exe" -a -c -f "%ZIP%" -C "Build\Windows" .
 if errorlevel 1 (
     echo [deploy] Не удалось создать архив
     exit /b 1
