@@ -22,9 +22,9 @@ for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd_HHmm
 if not exist dist mkdir dist
 set "ZIP=dist\KingOfTheRing-%STAMP%.zip"
 echo [deploy] Упаковываю %ZIP%...
-rem tar встроен в Windows 10+ и, в отличие от Compress-Archive, пишет в zip правильные слэши
-if exist "%ZIP%" del "%ZIP%"
-"%SystemRoot%\System32\tar.exe" -a -c -f "%ZIP%" -C "Build\Windows" .
+rem Свой упаковщик: пути с "/", одна папка KingOfTheRing внутри, без "./" -
+rem такой zip нормально открывается Проводником Windows (tar и Compress-Archive - нет)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\pack-zip.ps1" -Source "Build\Windows" -Zip "%ZIP%"
 if errorlevel 1 (
     echo [deploy] Не удалось создать архив
     exit /b 1
