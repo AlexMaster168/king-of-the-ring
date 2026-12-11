@@ -86,6 +86,12 @@ public static class FightData
         new RingDef { name = "Чемпионат Мира", subtitle = "Бой за пояс",
             floor = H("#e8e3d3"), apron = H("#0b1f4d"), ropes = H("#d4af37"), posts = H("#d4af37"),
             ambient = H("#4a4a58"), light = H("#ffffff"), fog = H("#0a0f1e"), accent = H("#d4af37"), crowdFill = 1f, rows = 5 },
+        new RingDef { name = "Портовый Склад", subtitle = "Нелегальные бои",
+            floor = H("#4a5a5c"), apron = H("#1f2a2b"), ropes = H("#d35400"), posts = H("#2c3e50"),
+            ambient = H("#3d3a34"), light = H("#ffd8a8"), fog = H("#0e1415"), accent = H("#e67e22"), crowdFill = 0.45f, rows = 2 },
+        new RingDef { name = "Крыша Небоскрёба", subtitle = "Элитный турнир",
+            floor = H("#1c2833"), apron = H("#0b0f14"), ropes = H("#e74c3c"), posts = H("#c0c0c0"),
+            ambient = H("#3a3a4a"), light = H("#fff0dc"), fog = H("#05080f"), accent = H("#5dade2"), crowdFill = 0.6f, rows = 3 },
     };
 
     // Ростер игрока — выбирается перед каждым боем
@@ -109,9 +115,21 @@ public static class FightData
         new FighterDef { name = "Акира «Клинок»", bio = "Технарь. Сильный прямой удар и отличная ловкость.",
             stats = new Stats(5, 9, 6, 8, 6, 4), specials = new[] { SpecialType.Flurry, SpecialType.Hammer, SpecialType.IronWall },
             skin = H("#f1d1b0"), trunks = H("#ecf0f1"), gloves = H("#bdc3c7") },
+        new FighterDef { name = "Виктор «Контра»", bio = "Контрпанчер. Ждёт твою ошибку и наказывает. Крепкий середняк.",
+            stats = new Stats(6, 7, 5, 7, 6, 6), specials = new[] { SpecialType.IronWall, SpecialType.Flurry, SpecialType.SecondWind },
+            skin = H("#e0ac85"), trunks = H("#2c3e50"), gloves = H("#e67e22") },
+        new FighterDef { name = "Зураб «Скала»", bio = "Горец. Тяжёлый хук и железная челюсть, но ноги не быстрые.",
+            stats = new Stats(8, 6, 8, 3, 5, 8), specials = new[] { SpecialType.Hammer, SpecialType.Rage, SpecialType.SecondWind },
+            skin = H("#d9a07a"), trunks = H("#1b5e20"), gloves = H("#2e7d32"), size = 1.1f },
+        new FighterDef { name = "Дэнни «Левша»", bio = "Неудобная стойка и хлёсткие серии. Сам держит удар плохо.",
+            stats = new Stats(5, 8, 5, 8, 7, 4), specials = new[] { SpecialType.Flurry, SpecialType.Rage, SpecialType.Hammer },
+            skin = H("#f0c8a8"), trunks = H("#0d47a1"), gloves = H("#ff6f00"), size = 0.97f },
+        new FighterDef { name = "Ольга «Пантера»", bio = "Быстрая и хищная. Бьёт сериями из ниоткуда и не устаёт.",
+            stats = new Stats(5, 7, 5, 9, 7, 4), specials = new[] { SpecialType.Flurry, SpecialType.SecondWind, SpecialType.Rage },
+            skin = H("#f1d1b0"), trunks = H("#212121"), gloves = H("#c2185b"), size = 0.92f },
     };
 
-    // Соперники карьеры (по 2 на ринг)
+    // Соперники карьеры: по 2 на ринг, в порядке прохождения
     public static readonly FighterDef[] Opponents =
     {
         new FighterDef { name = "Вася «Табуретка»", bio = "Дерётся за шаурму. Медленный и неуклюжий.", ring = 0,
@@ -122,6 +140,14 @@ public static class FightData
             stats = new Stats(6, 4, 4, 2, 4, 7), specials = new[] { SpecialType.SecondWind },
             aggression = 0.5f, blockSkill = 0.25f, dodgeSkill = 0.03f, punchRate = 0.7f,
             skin = H("#d4a27f"), trunks = H("#795548"), gloves = H("#5d4037"), size = 1.1f },
+        new FighterDef { name = "Стёпа «Крюк»", bio = "Докер. Хук левой как удар портового крана.", ring = 5,
+            stats = new Stats(5, 4, 6, 3, 5, 6), specials = new SpecialType[0],
+            aggression = 0.55f, blockSkill = 0.15f, dodgeSkill = 0.05f, punchRate = 0.8f,
+            skin = H("#e0b18f"), trunks = H("#455a64"), gloves = H("#e65100"), size = 1.05f },
+        new FighterDef { name = "Артур «Лис»", bio = "Хитрый: ударит исподтишка и сразу уйдёт.", ring = 5,
+            stats = new Stats(4, 5, 4, 7, 6, 4), specials = new[] { SpecialType.Flurry },
+            aggression = 0.5f, blockSkill = 0.2f, dodgeSkill = 0.3f, punchRate = 1.0f,
+            skin = H("#f0c8a8"), trunks = H("#bf360c"), gloves = H("#ff7043"), size = 0.95f },
         new FighterDef { name = "Мигель «Комар»", bio = "Летает по рингу и жалит сериями.", ring = 1,
             stats = new Stats(4, 5, 3, 8, 6, 4), specials = new[] { SpecialType.Flurry },
             aggression = 0.7f, blockSkill = 0.15f, dodgeSkill = 0.3f, punchRate = 1.2f,
@@ -146,6 +172,14 @@ public static class FightData
             stats = new Stats(7, 8, 8, 7, 8, 6), specials = new[] { SpecialType.Rage, SpecialType.Flurry },
             aggression = 0.95f, blockSkill = 0.15f, dodgeSkill = 0.2f, punchRate = 1.4f,
             skin = H("#c68e64"), trunks = H("#d50000"), gloves = H("#ff1744") },
+        new FighterDef { name = "Олаф «Викинг»", bio = "Рыжая борода и удар как топором. Входит в ярость.", ring = 6,
+            stats = new Stats(9, 7, 9, 5, 7, 8), specials = new[] { SpecialType.Rage, SpecialType.Hammer },
+            aggression = 0.7f, blockSkill = 0.3f, dodgeSkill = 0.15f, punchRate = 1.1f,
+            skin = H("#f5d0b5"), trunks = H("#4e342e"), gloves = H("#b0bec5"), size = 1.18f },
+        new FighterDef { name = "Сантьяго «Тореро»", bio = "Танцует вокруг тебя и уходит из-под каждого удара.", ring = 6,
+            stats = new Stats(7, 8, 7, 9, 8, 6), specials = new[] { SpecialType.Flurry, SpecialType.IronWall, SpecialType.SecondWind },
+            aggression = 0.6f, blockSkill = 0.35f, dodgeSkill = 0.45f, punchRate = 1.25f,
+            skin = H("#c68e64"), trunks = H("#b71c1c"), gloves = H("#ffd600") },
         new FighterDef { name = "Иван «Гром»", bio = "Претендент №1. Сильный, умный, опасный.", ring = 4,
             stats = new Stats(9, 8, 9, 7, 8, 8), specials = new[] { SpecialType.Hammer, SpecialType.SecondWind, SpecialType.Rage },
             aggression = 0.7f, blockSkill = 0.4f, dodgeSkill = 0.3f, punchRate = 1.2f,
@@ -192,4 +226,30 @@ public static class FightData
             default: return 45f;
         }
     }
+}
+
+// Уровень сложности: не только сила соперника, но и то, как ИИ дерётся
+public class Difficulty
+{
+    public string name, desc;
+    public float enemyBonus;   // множитель статов соперника
+    public float skill;        // множитель навыков блока/уклона и темпа ударов
+    public float reaction;     // задержка реакции ИИ на твой замах, сек (джеб летит ~0.12 с)
+    public float adapt;        // насколько быстро ИИ читает однообразные удары
+    public float counter;      // шанс контратаки после удачного блока/уклона
+    public float getup;        // множитель скорости подъёма игрока после нокдауна
+
+    public static readonly Difficulty[] All =
+    {
+        new Difficulty { name = "Новичок", desc = "Соперники слабее и медленно реагируют, не контратакуют",
+            enemyBonus = 0.75f, skill = 0.5f, reaction = 0.22f, adapt = 0f, counter = 0f, getup = 1.5f },
+        new Difficulty { name = "Лёгкая", desc = "Иногда закрываются и изредка отвечают",
+            enemyBonus = 0.88f, skill = 0.75f, reaction = 0.15f, adapt = 0.4f, counter = 0.2f, getup = 1.2f },
+        new Difficulty { name = "Нормальная", desc = "Читают однообразные удары и наказывают контрой",
+            enemyBonus = 1f, skill = 1f, reaction = 0.09f, adapt = 1f, counter = 0.45f, getup = 1f },
+        new Difficulty { name = "Жёсткая", desc = "Быстрая реакция, частые контры, сильнее статы",
+            enemyBonus = 1.12f, skill = 1.25f, reaction = 0.05f, adapt = 1.4f, counter = 0.7f, getup = 0.85f },
+        new Difficulty { name = "Легенда", desc = "Видят каждый замах. Без комбинаций и уклонов не выжить",
+            enemyBonus = 1.25f, skill = 1.5f, reaction = 0.02f, adapt = 1.8f, counter = 0.9f, getup = 0.7f },
+    };
 }

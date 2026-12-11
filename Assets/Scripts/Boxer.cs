@@ -71,6 +71,14 @@ public class Boxer : MonoBehaviour
     float iframe;
     Coroutine action;
 
+    // Анти-спам: стамина не копится, пока машешь; серия попаданий станит всё слабее;
+    // один и тот же удар подряд бьёт всё слабее
+    float regenPause;
+    float hitStreak;
+    PunchKind lastKind;
+    float lastPunchTime = -10f;
+    public int repeatCount;
+
     public bool Alive => state != BoxerState.Down && state != BoxerState.KO;
     public bool CanAct => state == BoxerState.Idle || state == BoxerState.Blocking;
     float RageMul => rageTime > 0 ? 1.5f : 1f;
@@ -147,11 +155,13 @@ public class Boxer : MonoBehaviour
         if (rageTime > 0) rageTime -= dt;
         if (wallTime > 0) wallTime -= dt;
         if (iframe > 0) iframe -= dt;
+        if (regenPause > 0) regenPause -= dt;
+        hitStreak = Mathf.Max(0f, hitStreak - dt * 1.5f);
 
         if (Alive)
         {
             float regen = state == BoxerState.Blocking ? staminaRegen * 0.45f : staminaRegen;
-            stamina = Mathf.Min(maxStamina, stamina + regen * dt);
+            if (regenPause <= 0) stamina = Mathf.Min(maxStamina, stamina + regen * dt);
 
             if (opponent)
             {
@@ -276,6 +286,7 @@ public class Boxer : MonoBehaviour
     {
         if (!CanAct || stamina < 10f) return false;
         stamina -= 10f;
+        regenPause = 0.3f;
         Run(DodgeRoutine(dir));
         return true;
     }
@@ -328,12 +339,22 @@ public class Boxer : MonoBehaviour
         windingUp = true;
         attackId++;
         punchesThrown++;
-        float tired = Mathf.Lerp(0.5f, 1f, stamina / maxStamina);
+        float frac = stamina / maxStamina;
+        float tired = Mathf.Lerp(0.5f, 1f, frac);
+        float slow = Mathf.Lerp(0.7f, 1f, frac); // выдохся — машешь медленнее
         stamina = Mathf.Max(0, stamina - p.stam);
+        regenPause = 0.5f;
+
+        // Однообразие: тот же удар подряд без паузы теряет силу (до 40%)
+        repeatCount = p.kind == lastKind && Time.time - lastPunchTime < 1f ? repeatCount + 1 : 0;
+        lastKind = p.kind;
+        lastPunchTime = Time.time;
+        float variety = Mathf.Max(0.4f, 1f - 0.15f * repeatCount);
+        if (isPlayer && repeatCount == 3) GameManager.I?.Popup(this, "Однообразно!", Color.gray, 0.8f);
 
         gloveLerp = 18f;
         SetGlove(p.left, p.windPos);
-        yield return new WaitForSeconds(p.windup / SpeedMul);
+        yield return new WaitForSeconds(p.windup / SpeedMul / slow);
 
         windingUp = false;
         gloveLerp = 38f;
@@ -341,8 +362,8 @@ public class Boxer : MonoBehaviour
         leanTarget = p.left ? 6f : -6f;
         yield return new WaitForSeconds(0.05f);
 
-        Strike(p, p.dmg * PunchMul(p) * tired, false, p.stun);
-        yield return new WaitForSeconds(p.recover / SpeedMul);
+        Strike(p, p.dmg * PunchMul(p) * tired * variety, false, p.stun * variety);
+        yield return new WaitForSeconds(p.recover / SpeedMul / slow);
 
         gloveLerp = 14f;
         leanTarget = 0;
@@ -471,6 +492,7 @@ public class Boxer : MonoBehaviour
         if (!opponent) return false;
         if (!InRange(p.range))
         {
+            if (state == BoxerState.Punching) stamina = Mathf.Max(0, stamina - p.stam * 0.6f); // промах выматывает
             GameManager.I?.OnWhiff(this);
             return false;
         }
@@ -489,6 +511,7 @@ public class Boxer : MonoBehaviour
         {
             gm?.Popup(this, "Уклон!", new Color(0.4f, 0.9f, 1f), 0.8f);
             meter = Mathf.Min(MaxMeter, meter + 4f * meterGain);
+            from.stamina = Mathf.Max(0, from.stamina - 4f); // удар в пустоту
             return false;
         }
 
@@ -533,7 +556,10 @@ public class Boxer : MonoBehaviour
         }
         else if (state != BoxerState.Special || stun >= 1f)
         {
-            Stun(stun);
+            // Серия попаданий подряд станит всё слабее — нельзя запереть соперника одним джебом
+            if (stun < 1f) stun /= 1f + 0.9f * hitStreak;
+            hitStreak += 1f;
+            if (stun >= 0.07f) Stun(stun);
         }
         return true;
     }

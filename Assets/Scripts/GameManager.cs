@@ -10,9 +10,6 @@ public class GameManager : MonoBehaviour
     public const int TotalRounds = 11;
 
     static readonly int[] RoundLengths = { 30, 60, 90, 180 };
-    static readonly string[] DiffNames = { "Лёгкая", "Нормальная", "Жёсткая" };
-    static readonly float[] DiffEnemyBonus = { 0.85f, 1f, 1.15f };
-    static readonly float[] DiffAI = { 0.75f, 1f, 1.3f };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -45,7 +42,8 @@ public class GameManager : MonoBehaviour
     int knockCount;
     float getup;
 
-    int beaten, roundLenIdx = 1, diffIdx = 1;
+    int beaten, roundLenIdx = 1, diffIdx = 2;
+    Difficulty Diff => Difficulty.All[diffIdx];
     float RoundLength => RoundLengths[roundLenIdx];
     float PlayerBonus => 1f + beaten * 0.03f;
 
@@ -67,7 +65,9 @@ public class GameManager : MonoBehaviour
         I = this;
         beaten = PlayerPrefs.GetInt("beaten", 0);
         roundLenIdx = PlayerPrefs.GetInt("roundLen", 1);
-        diffIdx = PlayerPrefs.GetInt("diff", 1);
+        // старый ключ "diff" был на 3 уровня (0..2) — переносим на новую шкалу из 5
+        diffIdx = PlayerPrefs.HasKey("difficulty") ? PlayerPrefs.GetInt("difficulty") : PlayerPrefs.GetInt("diff", 1) + 1;
+        diffIdx = Mathf.Clamp(diffIdx, 0, Difficulty.All.Length - 1);
         rosterIndex = PlayerPrefs.GetInt("roster", 0);
         oppIndex = Mathf.Min(beaten, FightData.Opponents.Length - 1);
 
@@ -114,7 +114,7 @@ public class GameManager : MonoBehaviour
     {
         PlayerPrefs.SetInt("beaten", beaten);
         PlayerPrefs.SetInt("roundLen", roundLenIdx);
-        PlayerPrefs.SetInt("diff", diffIdx);
+        PlayerPrefs.SetInt("difficulty", diffIdx);
         PlayerPrefs.SetInt("roster", rosterIndex);
         PlayerPrefs.Save();
     }
@@ -141,7 +141,7 @@ public class GameManager : MonoBehaviour
     {
         DestroyBoxers();
         player = SpawnBoxer(FightData.Roster[rosterIndex], PlayerBonus, true, new Vector3(-1.6f, 0, 0));
-        enemy = SpawnBoxer(Opp, DiffEnemyBonus[diffIdx], false, new Vector3(1.6f, 0, 0));
+        enemy = SpawnBoxer(Opp, Diff.enemyBonus, false, new Vector3(1.6f, 0, 0));
         player.opponent = enemy;
         enemy.opponent = player;
         snapCam = true;
@@ -167,7 +167,7 @@ public class GameManager : MonoBehaviour
         var ai = enemy.gameObject.AddComponent<AIController>();
         ai.me = enemy;
         ai.def = Opp;
-        ai.diff = DiffAI[diffIdx];
+        ai.diff = Diff;
         player.gameObject.AddComponent<PlayerController>().me = player;
         for (int i = 0; i < TotalRounds; i++) scoreP[i] = scoreE[i] = 0;
         roundsScored = 0;
@@ -300,7 +300,7 @@ public class GameManager : MonoBehaviour
         int aiRiseAt = 11;
         if (!b.isPlayer)
         {
-            float chance = 0.75f + b.def.stats.toughness * 0.03f - 0.22f * (b.knockdownsTotal - 1) - (1f - DiffAI[diffIdx]) * 0.3f;
+            float chance = 0.75f + b.def.stats.toughness * 0.03f - 0.22f * (b.knockdownsTotal - 1) - (1f - Diff.skill) * 0.3f;
             aiRises = Random.value < Mathf.Clamp(chance, 0.08f, 0.97f);
             aiRiseAt = Random.Range(3, 10);
         }
@@ -318,7 +318,7 @@ public class GameManager : MonoBehaviour
                 t += Time.deltaTime;
                 if (b.isPlayer && !paused)
                 {
-                    if (Input.GetKeyDown(KeyCode.Space)) getup += 0.11f / playerDifficulty;
+                    if (Input.GetKeyDown(KeyCode.Space)) getup += 0.11f * Diff.getup / playerDifficulty;
                     getup = Mathf.Max(0, getup - Time.deltaTime * 0.12f);
                 }
                 yield return null;
@@ -639,6 +639,14 @@ public class GameManager : MonoBehaviour
         Label(new Rect(70, 40, 1200, 100), "КОРОЛЬ РИНГА", sTitle, new Color(1f, 0.8f, 0.2f));
         Label(new Rect(74, 125, 1200, 40), $"Карьера: побед {beaten} из {FightData.Opponents.Length}  •  11 раундов в каждом бою", sSmall, Color.white);
 
+        // Список карьеры ужимается, чтобы влезть в экран при любом числе соперников
+        int headers = 0, prevRing = -1;
+        foreach (var o in FightData.Opponents) if (o.ring != prevRing) { headers++; prevRing = o.ring; }
+        float k = Mathf.Min(1f, (H - 40f - 190f) / (FightData.Opponents.Length * 52f + headers * 34f));
+        float rowH = 46f * k, rowStep = 52f * k, hdrStep = 34f * k;
+        var btn = new GUIStyle(sBtn) { fontSize = Mathf.RoundToInt(24 * Mathf.Max(0.8f, k)), padding = new RectOffset(18, 18, 2, 2) };
+        var hdr = new GUIStyle(sSmall) { fontSize = Mathf.RoundToInt(sSmall.fontSize * Mathf.Max(0.8f, k)) };
+
         float y = 190;
         int lastRing = -1;
         for (int i = 0; i < FightData.Opponents.Length; i++)
@@ -648,16 +656,16 @@ public class GameManager : MonoBehaviour
             {
                 lastRing = o.ring;
                 var rd = FightData.Rings[o.ring];
-                Label(new Rect(70, y, 900, 34), $"{rd.name}  —  {rd.subtitle}", sSmall, rd.accent == Color.black ? Color.white : Color.Lerp(rd.accent, Color.white, 0.4f));
-                y += 34;
+                Label(new Rect(70, y, 900, hdrStep), $"{rd.name}  —  {rd.subtitle}", hdr, rd.accent == Color.black ? Color.white : Color.Lerp(rd.accent, Color.white, 0.4f));
+                y += hdrStep;
             }
             bool open = i <= beaten;
             bool won = i < beaten;
             string mark = won ? "[+]" : open ? "[>]" : "[x]";
             GUI.enabled = open;
-            if (GUI.Button(new Rect(70, y, 820, 46), $"{mark}  #{i + 1}  {o.name}", sBtn)) OpenSelect(i);
+            if (GUI.Button(new Rect(70, y, 820, rowH), $"{mark}  #{i + 1}  {o.name}", btn)) OpenSelect(i);
             GUI.enabled = true;
-            y += 52;
+            y += rowStep;
         }
 
         // Правая колонка: настройки и управление
@@ -666,12 +674,17 @@ public class GameManager : MonoBehaviour
         Label(new Rect(x, 195, 780, 40), "НАСТРОЙКИ", sText, new Color(1f, 0.8f, 0.2f));
         if (GUI.Button(new Rect(x, 245, 780, 46), $"Длина раунда: {RoundLength} сек (клик — сменить)", sBtn))
         { roundLenIdx = (roundLenIdx + 1) % RoundLengths.Length; SavePrefs(); }
-        if (GUI.Button(new Rect(x, 300, 780, 46), $"Сложность: {DiffNames[diffIdx]} (клик — сменить)", sBtn))
-        { diffIdx = (diffIdx + 1) % DiffNames.Length; SavePrefs(); }
-        if (GUI.Button(new Rect(x, 355, 780, 46), "Сбросить карьеру", sBtn)) { beaten = 0; oppIndex = 0; SavePrefs(); }
+        if (GUI.Button(new Rect(x, 300, 52, 46), "<", sBtn))
+        { diffIdx = (diffIdx + Difficulty.All.Length - 1) % Difficulty.All.Length; SavePrefs(); }
+        if (GUI.Button(new Rect(x + 58, 300, 664, 46), $"Сложность: {Diff.name} ({diffIdx + 1}/{Difficulty.All.Length})", sBtn))
+        { diffIdx = (diffIdx + 1) % Difficulty.All.Length; SavePrefs(); }
+        if (GUI.Button(new Rect(x + 728, 300, 52, 46), ">", sBtn))
+        { diffIdx = (diffIdx + 1) % Difficulty.All.Length; SavePrefs(); }
+        Label(new Rect(x, 350, 780, 34), Diff.desc, sSmall, new Color(0.75f, 0.85f, 1f));
+        if (GUI.Button(new Rect(x, 390, 780, 46), "Сбросить карьеру", sBtn)) { beaten = 0; oppIndex = 0; SavePrefs(); }
 
-        Label(new Rect(x, 425, 780, 40), "УПРАВЛЕНИЕ", sText, new Color(1f, 0.8f, 0.2f));
-        Label(new Rect(x, 470, 780, 520),
+        Label(new Rect(x, 450, 780, 40), "УПРАВЛЕНИЕ", sText, new Color(1f, 0.8f, 0.2f));
+        Label(new Rect(x, 495, 780, 500),
             "WASD / стрелки — движение (кружишь вокруг соперника)\n" +
             "J или ЛКМ — джеб (быстрый)\n" +
             "K или ПКМ — кросс (прямой правой)\n" +
@@ -683,6 +696,7 @@ public class GameManager : MonoBehaviour
             "Нокдаун — долби Пробел, чтобы встать!\n" +
             "Enter — пропустить перерыв, Esc — пауза\n\n" +
             "Удар во время замаха соперника = КОНТРА (x1.35).\n" +
+            "Один и тот же удар подряд слабеет — мешай удары!\n" +
             "3 нокдауна за раунд — технический нокаут.\n" +
             $"Бонус карьеры к статам: +{(PlayerBonus - 1f) * 100f:0}%",
             sSmall, new Color(0.9f, 0.9f, 0.9f));
